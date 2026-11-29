@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>OneClick GR</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#030510">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { background:#030510; color:#e6eeff; font-family:'Segoe UI', Tahoma, Arial, sans-serif; min-height:100vh; padding:16px 14px 40px; position:relative; overflow-x:hidden; }
+  #stars { position:fixed; inset:0; z-index:0; }
+  .nebula { position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(560px 380px at 85% -40px, rgba(122,63,255,.28), transparent 65%),
+      radial-gradient(520px 420px at 8% 30%, rgba(0,140,200,.16), transparent 65%),
+      radial-gradient(700px 500px at 50% 115%, rgba(255,64,140,.10), transparent 65%);
+  }
+  .wrap { position:relative; z-index:1; }
+  .brand { text-align:center; margin-top:4px; }
+  .rocket-svg { filter:drop-shadow(0 0 14px rgba(87,200,255,.55)); }
+  .brand .name { font-size:27px; font-weight:800; letter-spacing:.5px; color:#fff; direction:ltr; margin-top:2px; }
+  .brand .name .g { background:linear-gradient(92deg,#57c8ff 10%,#9a6bff 90%); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 10px rgba(122,90,255,.45)); }
+  .brand .tag { font-size:13px; color:#93a7d4; margin-top:4px; }
+  .status { margin:16px auto 0; max-width:430px; background:rgba(10,16,38,.72); border:1px solid rgba(120,160,255,.22); border-radius:14px; padding:10px 14px; display:flex; align-items:center; gap:10px; font-size:14px; backdrop-filter:blur(4px); }
+  .dot { width:12px; height:12px; border-radius:50%; background:#ffb02e; box-shadow:0 0 9px #ffb02e; flex:none; }
+  .dot.ok { background:#57c8ff; box-shadow:0 0 12px #57c8ff; }
+  .card { margin:14px auto 0; max-width:430px; background:rgba(10,16,38,.72); border:1px solid rgba(120,160,255,.22); border-radius:16px; padding:14px; backdrop-filter:blur(4px); }
+  .card h2 { font-size:16px; margin-bottom:10px; color:#fff; }
+  .card h2 .num { color:#57c8ff; }
+  .sub { font-size:13px; color:#93a7d4; margin:-4px 0 8px; line-height:1.55; }
+  select, input[type="text"] { width:100%; background:rgba(6,10,26,.85); color:#e6eeff; border:1px solid rgba(120,160,255,.35); border-radius:10px; padding:11px; font-size:15px; font-family:inherit; margin-bottom:9px; }
+  select:focus, input[type="text"]:focus { outline:none; border-color:#57c8ff; }
+  .rocket-info { font-size:14px; color:#c9d8f5; background:rgba(87,200,255,.06); border:1px solid rgba(120,160,255,.15); border-radius:10px; padding:9px 11px; line-height:1.7; }
+  .check { display:flex; align-items:flex-start; gap:10px; padding:9px 6px; border-bottom:1px solid rgba(120,160,255,.12); font-size:15px; border-radius:10px; }
+  .check:last-child { border-bottom:none; }
+  .check .col { flex:1; padding-top:2px; }
+  .box { width:24px; height:24px; border:2px solid rgba(120,160,255,.45); border-radius:7px; flex:none; display:flex; align-items:center; justify-content:center; color:#04121f; font-weight:900; font-size:15px; margin-top:1px; }
+  .check.pass .box { background:#57c8ff; border-color:#57c8ff; box-shadow:0 0 8px rgba(87,200,255,.55); }
+  .check.pass .lbl { color:#c9d8f5; }
+  .check.scanning { background:rgba(87,200,255,.07); }
+  .check.scanning .box { border-color:#57c8ff; animation:pulse .7s infinite; }
+  .check.fail .box { background:#ff3b30; border-color:#ff3b30; color:#fff; animation:pulse 1s infinite; box-shadow:0 0 10px rgba(255,59,48,.6); }
+  .check.fail .lbl { color:#ffb3ad; }
+  .sol { display:none; font-size:13px; color:#ff9d94; margin-top:5px; line-height:1.55; }
+  .check.fail .sol { display:block; }
+  @keyframes pulse { 0%,100% { transform:scale(1); opacity:1; } 50% { transform:scale(1.14); opacity:.6; } }
+  .btn { display:block; width:100%; border:none; border-radius:12px; padding:13px; font-size:16px; font-weight:700; cursor:pointer; font-family:inherit; }
+  .btn-check { background:rgba(87,200,255,.1); color:#57c8ff; border:1.5px solid rgba(87,200,255,.7); }
+  .btn-check:disabled { opacity:.4; }
+  .btn-recheck { background:rgba(255,59,48,.1); color:#ff9d94; border:1.5px solid rgba(255,59,48,.6); margin-top:10px; display:none; }
+  .btn-ghost { background:transparent; color:#93a7d4; border:1.5px solid rgba(120,160,255,.35); margin-top:10px; }
+  .btn-save { background:rgba(154,107,255,.14); color:#c9b3ff; border:1.5px solid rgba(154,107,255,.6); }
+  .check-progress { text-align:center; font-size:14px; color:#93a7d4; margin-top:10px; min-height:20px; line-height:1.5; }
+  .arm-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .arm-state { font-size:15px; }
+  .switch { width:64px; height:34px; border-radius:999px; background:#141d3d; position:relative; flex:none; cursor:pointer; transition:background .2s; border:1px solid rgba(120,160,255,.4); }
+  .switch::after { content:''; position:absolute; top:3px; inset-inline-start:4px; width:26px; height:26px; border-radius:50%; background:#93a7d4; transition:all .2s; }
+  .switch.on { background:#14424d; }
+  .switch.on::after { transform:translateX(-30px); background:#57c8ff; box-shadow:0 0 12px #57c8ff; }
+  .switch.locked { opacity:.35; pointer-events:none; }
+  .launch-zone { text-align:center; }
+  .ring-wrap { position:relative; width:210px; height:210px; margin:8px auto; }
+  svg.ring { transform:rotate(-90deg); }
+  .ring-bg { stroke:rgba(120,160,255,.18); }
+  .ring-fg { stroke:#ff7a1a; stroke-linecap:round; transition:stroke-dashoffset .05s linear; }
+  #launchBtn { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:168px; height:168px; border-radius:50%; border:none; background:radial-gradient(circle at 35% 28%, #ffb35c, #ff7a1a 42%, #e63e12 68%, #8f1d05); color:#fff; font-size:24px; font-weight:900; font-family:inherit; cursor:pointer; box-shadow:0 12px 34px rgba(255,110,26,.35), inset 0 -10px 20px rgba(0,0,0,.4); user-select:none; touch-action:none; }
+  #launchBtn:disabled { background:radial-gradient(circle at 35% 30%, #3d4666, #232b47 60%, #141a30); box-shadow:none; color:#7787ad; cursor:not-allowed; }
+  #launchBtn.holding { filter:brightness(1.25); }
+  .hold-hint { font-size:13px; color:#93a7d4; margin-top:2px; }
+  #abortBtn { background:rgba(255,59,48,.1); color:#ff7a70; border:1.5px solid #ff3b30; margin-top:12px; display:none; }
+  #countOverlay { position:fixed; inset:0; background:rgba(2,4,12,.94); display:none; align-items:center; justify-content:center; flex-direction:column; z-index:50; }
+  #countNum { font-size:150px; font-weight:900; color:#57c8ff; text-shadow:0 0 44px rgba(87,200,255,.65); direction:ltr; }
+  #countOverlay .lbl { font-size:22px; color:#fff; margin-top:6px; }
+  #countOverlay.fire #countNum { color:#ff7a1a; text-shadow:0 0 54px rgba(255,122,26,.8); font-size:64px; }
+  .log-item { padding:8px 6px; border-bottom:1px solid rgba(120,160,255,.12); font-size:14px; display:flex; justify-content:space-between; gap:8px; }
+  .log-item:last-child { border-bottom:none; }
+  .log-empty { color:#93a7d4; font-size:14px; text-align:center; padding:6px; }
+  .hidden { display:none; }
+  .foot { text-align:center; color:#5d6f96; font-size:12px; margin-top:18px; }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="nebula"></div>
+<div class="wrap">
+
+<div class="brand">
+  <svg class="rocket-svg" width="64" height="64" viewBox="0 0 64 64">
+    <path d="M32 3 C40 10 44 20 44 31 L20 31 C20 20 24 10 32 3 Z" fill="#dfe9ff"/>
+    <circle cx="32" cy="19" r="5.5" fill="#57c8ff"/>
+    <path d="M20 31 L12 42 L20 40 Z" fill="#9a6bff"/>
+    <path d="M44 31 L52 42 L44 40 Z" fill="#9a6bff"/>
+    <path d="M27 33 L37 33 L32 46 Z" fill="#ff7a1a"/>
+    <path d="M29.5 40 L34.5 40 L32 52 Z" fill="#ffc46b"/>
+  </svg>
+  <div class="name">OneClick <span class="g">GR</span></div>
+  <div class="tag">ضغطة واحدة، ضوء أخضر، والصاروخ يطير</div>
+</div>
+
+<div class="status">
+  <span class="dot" id="statusDot"></span>
+  <span id="statusText">وضع التجريب: الفحص هنا مثال حي، القياسات الحقيقية تجي مع العلبة</span>
+</div>
+
+<div class="card">
+  <h2><span class="num">1</span> صواريخي</h2>
+  <div class="sub">اختر الصاروخ اللي تخدم عليه، وكل صاروخ جديد زيدو هنا برك، التطبيق يبقى هو هو</div>
+  <select id="rocketSelect"></select>
+  <div class="rocket-info" id="rocketInfo"></div>
+  <button class="btn btn-ghost" id="toggleAddRocket">أضف صاروخ جديد</button>
+  <div id="addRocketForm" class="hidden" style="margin-top:12px;">
+    <input type="text" id="nrName" placeholder="اسم الصاروخ">
+    <input type="text" id="nrLen" placeholder="الطول بالسنتيمتر">
+    <input type="text" id="nrDia" placeholder="القطر بالسنتيمتر">
+    <input type="text" id="nrWeight" placeholder="الوزن بالغرام">
+    <input type="text" id="nrMotor" placeholder="نوع المحرك">
+    <button class="btn btn-save" id="saveRocket">احفظ الصاروخ</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2><span class="num">2</span> الفحص الشامل الذكي</h2>
+  <div class="sub">التطبيق يفحص وحدو نقطة بنقطة، وإذا لقى عطل يوريك المشكلة والحل</div>
+  <div id="checks"></div>
+  <button class="btn btn-check" id="checkBtn" style="margin-top:12px;">ابدأ الفحص الشامل</button>
+  <button class="btn btn-recheck" id="recheckBtn">عاود فحص الأعطال فقط</button>
+  <div class="check-progress" id="checkProgress"></div>
+  <button class="btn btn-ghost" id="toggleAddCheck">أضف نقطة فحص خاصة بهذا الصاروخ</button>
+  <div id="addCheckForm" class="hidden" style="margin-top:12px;">
+    <input type="text" id="ncText" placeholder="نقطة الفحص">
+    <input type="text" id="ncSol" placeholder="الحل إذا فشلت هذه النقطة">
+    <button class="btn btn-save" id="saveCheck">أضف النقطة</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2><span class="num">3</span> التفعيل</h2>
+  <div class="arm-row">
+    <span class="arm-state" id="armText">مقفل: كمل الفحص الشامل أولا</span>
+    <div class="switch locked" id="armSwitch"></div>
+  </div>
+</div>
+
+<div class="card launch-zone">
+  <h2 style="text-align:right;"><span class="num">4</span> الإطلاق</h2>
+  <div class="ring-wrap">
+    <svg class="ring" width="210" height="210">
+      <circle class="ring-bg" cx="105" cy="105" r="98" fill="none" stroke-width="9"></circle>
+      <circle class="ring-fg" id="ringFg" cx="105" cy="105" r="98" fill="none" stroke-width="9" stroke-dasharray="615.7" stroke-dashoffset="615.7"></circle>
+    </svg>
+    <button id="launchBtn" disabled>إطلاق</button>
+  </div>
+  <div class="hold-hint">اضغط وخلي صبعك ضاغط ثلاث ثواني كاملة، إذا نحيتو يتلغى الإطلاق</div>
+  <button class="btn" id="abortBtn">إلغاء فوري</button>
+</div>
+
+<div class="card">
+  <h2><span class="num">5</span> سجل الرحلات — <span id="logRocketName"></span></h2>
+  <div id="log"><div class="log-empty">حتى رحلة بعد، السجل فارغ</div></div>
+</div>
+
+<div class="foot">OneClick GR — منصة إطلاق جاهزة لكل صواريخك</div>
+
+</div>
+
+<div id="countOverlay">
+  <div id="countNum">5</div>
+  <div class="lbl" id="countLbl">العد التنازلي</div>
+</div>
+
+<script>
+/* starfield */
+(function(){
+  var cv = document.getElementById('stars'), ctx = cv.getContext('2d'), stars = [], W, H;
+  function size(){ W = cv.width = innerWidth; H = cv.height = innerHeight; }
+  size(); addEventListener('resize', size);
+  for (var i = 0; i < 130; i++) stars.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.4 + .3, p: Math.random() * 6.28, s: .008 + Math.random() * .02 });
+  (function draw(){
+    ctx.clearRect(0, 0, W, H);
+    stars.forEach(function(st){
+      st.p += st.s;
+      var a = .35 + .65 * Math.abs(Math.sin(st.p));
+      ctx.globalAlpha = a; ctx.fillStyle = '#cfe2ff';
+      ctx.beginPath(); ctx.arc(st.x * W, st.y * H, st.r, 0, 6.29); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(draw);
+  })();
+})();
+
+function beep(freq, dur){
+  try {
+    var ctx = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)());
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = freq; o.connect(g); g.connect(ctx.destination);
+    g.gain.value = 0.12; o.start(); o.stop(ctx.currentTime + dur);
+  } catch(e){}
+}
+
+/* ---------- data: one app, many rockets ---------- */
+var BASE_ITEMS = [
+  { t: 'الأنبوب والزعانف سليمة ومثبتة',
+    s: 'الحل: زعنة مائلة ولا مرخية تخلي الصاروخ يعوج في الطلعة، عدلها وعاود لصقها وخلي اللصقة تنشف مليح قبل الإطلاق' },
+  { t: 'المحرك راكب ومثبت بالماسك المعدني',
+    s: 'الحل: المحرك يتحرك في بلاصتو، زيد شد الماسك المعدني حتى يثبت بلا حتى حركة، محرك مرخي يقدر يطير وحدو' },
+  { t: 'المظلة مطوية والحبل مربوط مليح',
+    s: 'الحل: الحبل معقد ولا المظلة ملتصقة، فك العقد كامل وعاود اطويها بلا ما تضغطها بزاف، ورشة بودرة صغيرة تخليها تتفتح بسهولة' },
+  { t: 'المشعل مركب والأسلاك كاملة',
+    s: 'الحل: الدائرة مقطوعة، المشعل ماشي مربوط ولا سلك مفصول، افحص الأسلاك من العلبة حتى فم المحرك، ركب المشعل مليح وعاود الفحص' },
+  { t: 'المنصة ثابتة والريل مستقيم',
+    s: 'الحل: المنصة تميل ولا الريل معوج، ثبت القاعدة على أرض مستوية وثقلها، وعدل الريل حتى يولي مستقيم تماما' },
+  { t: 'المنطقة فارغة والناس بعاد ثلاثين متر',
+    s: 'الحل: كاين ناس قراب من المنصة، بعدهم ثلاثين متر على الأقل وما تخلي حتى واحد قدام اتجاه الإطلاق' },
+  { t: 'الريح هادية والسماء صافية',
+    s: 'الحل: الريح قوية على صاروخ خفيف، يتبع الريح ويضيع ولا يهبط بعيد، أجل الإطلاق حتى تهدا الريح' }
+];
+var DBKEY = 'oneclickgr_v3';
+var DB = null;
+function defaultDB(){
+  return { activeId: 'r1', rockets: [
+    { id: 'r1', name: 'صاروخي الأول', len: '150', dia: '20', weight: '', motor: 'يحدد لاحقا', custom: [], flights: [] }
+  ]};
+}
+function loadDB(){
+  try {
+    var raw = localStorage.getItem(DBKEY);
+    if (raw) { DB = JSON.parse(raw); if (DB && DB.rockets && DB.rockets.length) return; }
+  } catch(e){}
+  DB = defaultDB();
+}
+function saveDB(){ try { localStorage.setItem(DBKEY, JSON.stringify(DB)); } catch(e){} }
+function activeRocket(){
+  for (var i = 0; i < DB.rockets.length; i++) if (DB.rockets[i].id === DB.activeId) return DB.rockets[i];
+  return DB.rockets[0];
+}
+loadDB();
+
+/* ---------- rockets UI ---------- */
+var rocketSelect = document.getElementById('rocketSelect');
+var rocketInfo = document.getElementById('rocketInfo');
+var logRocketName = document.getElementById('logRocketName');
+function renderRockets(){
+  rocketSelect.innerHTML = '';
+  DB.rockets.forEach(function(r){
+    var o = document.createElement('option');
+    o.value = r.id; o.textContent = r.name;
+    if (r.id === DB.activeId) o.selected = true;
+    rocketSelect.appendChild(o);
+  });
+  var r = activeRocket();
+  var parts = [];
+  if (r.len) parts.push('الطول: ' + r.len + ' سم');
+  if (r.dia) parts.push('القطر: ' + r.dia + ' سم');
+  if (r.weight) parts.push('الوزن: ' + r.weight + ' غ');
+  if (r.motor) parts.push('المحرك: ' + r.motor);
+  parts.push('رحلاته: ' + r.flights.length);
+  rocketInfo.textContent = parts.join(' — ');
+  logRocketName.textContent = r.name;
+}
+rocketSelect.addEventListener('change', function(){
+  DB.activeId = rocketSelect.value;
+  saveDB();
+  resetCheck();
+  renderRockets();
+  renderLog();
+});
+document.getElementById('toggleAddRocket').addEventListener('click', function(){
+  document.getElementById('addRocketForm').classList.toggle('hidden');
+});
+document.getElementById('saveRocket').addEventListener('click', function(){
+  var name = document.getElementById('nrName').value.trim();
+  if (!name) { alert('اكتب اسم الصاروخ أولا'); return; }
+  var r = {
+    id: 'r' + Date.now(),
+    name: name,
+    len: document.getElementById('nrLen').value.trim(),
+    dia: document.getElementById('nrDia').value.trim(),
+    weight: document.getElementById('nrWeight').value.trim(),
+    motor: document.getElementById('nrMotor').value.trim(),
+    custom: [], flights: []
+  };
+  DB.rockets.push(r);
+  DB.activeId = r.id;
+  saveDB();
+  document.getElementById('addRocketForm').classList.add('hidden');
+  ['nrName','nrLen','nrDia','nrWeight','nrMotor'].forEach(function(id){ document.getElementById(id).value = ''; });
+  resetCheck();
+  renderRockets();
+  renderLog();
+});
+document.getElementById('toggleAddCheck').addEventListener('click', function(){
+  document.getElementById('addCheckForm').classList.toggle('hidden');
+});
+document.getElementById('saveCheck').addEventListener('click', function(){
+  var t = document.getElementById('ncText').value.trim();
+  var s = document.getElementById('ncSol').value.trim();
+  if (!t) { alert('اكتب نقطة الفحص أولا'); return; }
+  activeRocket().custom.push({ t: t, s: s ? ('الحل: ' + s) : 'الحل: افحص هذه النقطة مليح وأصلحها قبل الإطلاق' });
+  saveDB();
+  document.getElementById('addCheckForm').classList.add('hidden');
+  document.getElementById('ncText').value = '';
+  document.getElementById('ncSol').value = '';
+  resetCheck();
+});
+
+/* ---------- smart check ---------- */
+var state = { res: [], allOk: false, scanning: false, armed: false, holding: false, counting: false, demoFaultDone: false };
+var checksEl = document.getElementById('checks');
+var rows = [];
+function currentItems(){ return BASE_ITEMS.concat(activeRocket().custom); }
+function buildRows(){
+  checksEl.innerHTML = '';
+  rows = [];
+  state.res = [];
+  currentItems().forEach(function(it){
+    state.res.push('idle');
+    var row = document.createElement('div');
+    row.className = 'check';
+    row.innerHTML = '<span class="box"></span><div class="col"><span class="lbl">' + it.t + '</span><div class="sol">' + it.s + '</div></div>';
+    checksEl.appendChild(row);
+    rows.push(row);
+  });
+}
+function setRes(i, r){
+  state.res[i] = r;
+  rows[i].className = 'check' + (r === 'pass' ? ' pass' : r === 'fail' ? ' fail' : r === 'scanning' ? ' scanning' : '');
+  rows[i].querySelector('.box').textContent = r === 'pass' ? '✓' : r === 'fail' ? '✕' : '';
+}
+function allPass(){ return state.res.length > 0 && state.res.every(function(r){ return r === 'pass'; }); }
+function resetCheck(){
+  state.allOk = false;
+  state.armed = false;
+  armSwitch.classList.remove('on');
+  buildRows();
+  checkProgress.textContent = '';
+  recheckBtn.style.display = 'none';
+  refresh();
+}
+
+var checkBtn = document.getElementById('checkBtn');
+var recheckBtn = document.getElementById('recheckBtn');
+var checkProgress = document.getElementById('checkProgress');
+
+function runCheck(onlyFailed){
+  if (state.scanning) return;
+  state.scanning = true;
+  state.allOk = false;
+  checkBtn.disabled = true;
+  recheckBtn.style.display = 'none';
+  refresh();
+  var items = currentItems();
+  var queue = [];
+  items.forEach(function(_, i){ if (!onlyFailed || state.res[i] === 'fail') queue.push(i); });
+  var step = 0;
+  function next(){
+    if (step >= queue.length) {
+      state.scanning = false;
+      checkBtn.disabled = false;
+      if (allPass()) {
+        state.allOk = true;
+        checkProgress.style.color = '#57c8ff';
+        checkProgress.textContent = 'النتيجة: كل شيء سليم، التطبيق يسمح بالتفعيل';
+        beep(980, 0.18);
+      } else {
+        checkProgress.style.color = '#ff9d94';
+        checkProgress.textContent = 'النتيجة: كاين أعطال، أصلحها كيما مكتوب تحت كل نقطة واضغط عاود فحص الأعطال';
+        recheckBtn.style.display = 'block';
+      }
+      refresh();
+      return;
+    }
+    var i = queue[step];
+    setRes(i, 'scanning');
+    checkProgress.style.color = '#93a7d4';
+    checkProgress.textContent = 'جاري فحص: ' + items[i].t + '...';
+    setTimeout(function(){
+      var fail = (!state.demoFaultDone && i === 3);
+      if (fail) {
+        state.demoFaultDone = true;
+        setRes(i, 'fail');
+        beep(220, 0.25);
+        if (navigator.vibrate) navigator.vibrate([80, 40, 80]);
+      } else {
+        setRes(i, 'pass');
+        beep(740, 0.06);
+      }
+      step++;
+      next();
+    }, 900);
+  }
+  next();
+}
+checkBtn.addEventListener('click', function(){ runCheck(false); });
+recheckBtn.addEventListener('click', function(){ runCheck(true); });
+
+/* ---------- arm + launch ---------- */
+var armSwitch = document.getElementById('armSwitch');
+var armText = document.getElementById('armText');
+var launchBtn = document.getElementById('launchBtn');
+var abortBtn = document.getElementById('abortBtn');
+armSwitch.addEventListener('click', function(){
+  state.armed = !state.armed;
+  armSwitch.classList.toggle('on', state.armed);
+  refresh();
+});
+function refresh(){
+  if (state.allOk) {
+    armSwitch.classList.remove('locked');
+    armText.textContent = state.armed ? 'مفعل: جاهز للإطلاق' : 'جاهز: فعل بزر التفعيل';
+  } else {
+    armSwitch.classList.add('locked');
+    if (state.armed) { state.armed = false; armSwitch.classList.remove('on'); }
+    armText.textContent = state.scanning ? 'مقفل: الفحص جاري...' : 'مقفل: كمل الفحص الشامل أولا';
+  }
+  launchBtn.disabled = !state.armed;
+  abortBtn.style.display = state.armed ? 'block' : 'none';
+  document.getElementById('statusDot').className = 'dot' + (state.armed ? ' ok' : '');
+  document.getElementById('statusText').textContent = state.armed
+    ? 'مفعل وينتظر الضغطة (وضع التجريب)'
+    : 'وضع التجريب: الفحص هنا مثال حي، القياسات الحقيقية تجي مع العلبة';
+}
+abortBtn.addEventListener('click', function(){
+  state.armed = false;
+  armSwitch.classList.remove('on');
+  refresh();
+});
+
+var ringFg = document.getElementById('ringFg');
+var CIRC = 615.7, HOLD_MS = 3000, holdStart = 0, rafId = null;
+function holdLoop(){
+  var p = Math.min(1, (Date.now() - holdStart) / HOLD_MS);
+  ringFg.style.strokeDashoffset = String(CIRC * (1 - p));
+  if (p >= 1) { startCountdown(); return; }
+  if (state.holding) rafId = requestAnimationFrame(holdLoop);
+}
+function holdOn(e){
+  if (launchBtn.disabled || state.counting) return;
+  e.preventDefault();
+  state.holding = true;
+  launchBtn.classList.add('holding');
+  holdStart = Date.now();
+  rafId = requestAnimationFrame(holdLoop);
+}
+function holdOff(){
+  if (!state.holding) return;
+  state.holding = false;
+  launchBtn.classList.remove('holding');
+  if (rafId) cancelAnimationFrame(rafId);
+  ringFg.style.strokeDashoffset = String(CIRC);
+}
+launchBtn.addEventListener('pointerdown', holdOn);
+launchBtn.addEventListener('pointerup', holdOff);
+launchBtn.addEventListener('pointerleave', holdOff);
+launchBtn.addEventListener('pointercancel', holdOff);
+
+var overlay = document.getElementById('countOverlay');
+var countNum = document.getElementById('countNum');
+var countLbl = document.getElementById('countLbl');
+function startCountdown(){
+  state.holding = false;
+  launchBtn.classList.remove('holding');
+  ringFg.style.strokeDashoffset = String(CIRC);
+  state.counting = true;
+  overlay.style.display = 'flex';
+  overlay.classList.remove('fire');
+  countLbl.textContent = 'العد التنازلي';
+  var n = 5;
+  countNum.textContent = n;
+  beep(660, 0.12);
+  if (navigator.vibrate) navigator.vibrate(60);
+  var iv = setInterval(function(){
+    n--;
+    if (n >= 1) {
+      countNum.textContent = n;
+      beep(660, 0.12);
+      if (navigator.vibrate) navigator.vibrate(60);
+    } else if (n === 0) {
+      overlay.classList.add('fire');
+      countNum.textContent = 'إطلاق';
+      countLbl.textContent = 'الصاروخ طار 🚀';
+      beep(1200, 0.5);
+      if (navigator.vibrate) navigator.vibrate([120, 60, 200]);
+    } else {
+      clearInterval(iv);
+      overlay.style.display = 'none';
+      state.counting = false;
+      addFlight();
+      state.armed = false;
+      armSwitch.classList.remove('on');
+      refresh();
+    }
+  }, 1000);
+}
+
+/* ---------- per-rocket flight log ---------- */
+function renderLog(){
+  var r = activeRocket();
+  var log = document.getElementById('log');
+  if (!r.flights.length) {
+    log.innerHTML = '<div class="log-empty">حتى رحلة بعد، السجل فارغ</div>';
+    return;
+  }
+  log.innerHTML = '';
+  r.flights.slice().reverse().forEach(function(f){
+    var row = document.createElement('div');
+    row.className = 'log-item';
+    row.innerHTML = '<span>رحلة رقم ' + f.n + '</span><span>' + f.time + '</span>';
+    log.appendChild(row);
+  });
+}
+function addFlight(){
+  var r = activeRocket();
+  var now = new Date();
+  var hh = String(now.getHours()).padStart(2,'0'), mm = String(now.getMinutes()).padStart(2,'0');
+  r.flights.push({ n: r.flights.length + 1, time: hh + ':' + mm });
+  saveDB();
+  renderRockets();
+  renderLog();
+}
+
+renderRockets();
+buildRows();
+renderLog();
+refresh();
+</script>
+<script>
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function(){}); }
+</script>
+</body>
+</html>
